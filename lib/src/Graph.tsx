@@ -37,27 +37,27 @@ export type GraphProps<TNode extends object, TLink extends object> = {
 
 function GraphComponent<TNode extends object, TLink extends object>(
   props: GraphProps<TNode, TLink>,
-  // ref: React.ForwardedRef<GraphRef>,
+  ref: React.ForwardedRef<GraphRef>,
 ) {
   const graphRef = React.useRef<HTMLCanvasElement | null>(null)
-  const [updater, setUpdater] = React.useState<UpdaterFn>()
+  const graphApiRef = React.useRef<ReturnType<typeof createGraph> | null>(null)
+  const [updater, setUpdater] = React.useState<UpdaterFn<TNode, TLink>>()
   // const { refs: state, register } = useRefManager()
   const [sizes, setSizes] = React.useState({
     width: 0,
     height: 0,
   })
 
-  // React.useImperativeHandle(ref, () => ({
-  //   getPointerCoords(x, y) {
-  //     return getPointerCoords(x, y)
-  //   },
-  //   zoom: (scale: number, duration?: number) => {
-  //     zoom(state, scale, duration)
-  //   },
-  //   centerAt: (x: number, y: number, transform?: number, duration?: number) => {
-  //     centerAt(state, x, y, transform, duration)
-  //   },
-  // }))
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      getPointerCoords: (x, y) => graphApiRef.current!.getPointerCoords(x, y),
+      zoom: (scale, duration) => graphApiRef.current!.zoom(scale, duration),
+      centerAt: (x, y, transform, duration) =>
+        graphApiRef.current!.centerAt(x, y, transform, duration),
+    }),
+    [],
+  )
 
   React.useEffect(() => {
     const graphApi = createGraph<TNode, TLink>({
@@ -65,22 +65,14 @@ function GraphComponent<TNode extends object, TLink extends object>(
       initialState: {
         colors: props.colors,
         settings: props.settings,
-        handlers: {
-          onClick: props.onClick,
-          onSelectedNode: props.onSelectedNode,
-
-          nodeLabel: props.nodeLabel,
-          nodeColor: props.nodeColor,
-          linkColor: props.linkColor,
-          linkLabel: props.linkLabel,
-          drawNode: props.drawNode,
-        },
       },
     })
+    graphApiRef.current = graphApi
     graphApi.start()
-    setUpdater(() => graphApi.updater)
+    setUpdater(() => graphApi.updater as UpdaterFn<TNode, TLink>)
     return () => {
       graphApi.unSubscribe()
+      graphApiRef.current = null
     }
   }, [])
 
@@ -127,6 +119,35 @@ function GraphComponent<TNode extends object, TLink extends object>(
     updater?.('width', sizes.width)
     updater?.('height', sizes.height)
   }, [updater, sizes])
+
+  /** FUNCTIONS */
+  React.useEffect(() => {
+    updater?.('handlers.onClick', props.onClick)
+  }, [updater, props.onClick])
+
+  React.useEffect(() => {
+    updater?.('handlers.onSelectedNode', props.onSelectedNode)
+  }, [updater, props.onSelectedNode])
+
+  React.useEffect(() => {
+    updater?.('handlers.drawNode', props.drawNode)
+  }, [updater, props.drawNode])
+
+  React.useEffect(() => {
+    updater?.('handlers.nodeLabel', props.nodeLabel)
+  }, [updater, props.nodeLabel])
+
+  React.useEffect(() => {
+    updater?.('handlers.nodeColor', props.nodeColor)
+  }, [updater, props.nodeColor])
+
+  React.useEffect(() => {
+    updater?.('handlers.linkColor', props.linkColor)
+  }, [updater, props.linkColor])
+
+  React.useEffect(() => {
+    updater?.('handlers.linkLabel', props.linkLabel)
+  }, [updater, props.linkLabel])
 
   // console.log('state updater', updater)
   return (

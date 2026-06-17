@@ -99,9 +99,12 @@ export type NodeLabelFn<TNode extends object = object> = (
   target: NodeType<TNode>,
 ) => string
 
-export type UpdaterFn = <K extends DeepKey<ExternalState>>(
+export type UpdaterFn<
+  TNode extends object = object,
+  TLink extends object = object,
+> = <K extends DeepKey<ExternalState<TNode, TLink>>>(
   key: K,
-  value: DeepValue<ExternalState, K>,
+  value: DeepValue<ExternalState<TNode, TLink>, K>,
 ) => void
 
 export type GraphRef = {

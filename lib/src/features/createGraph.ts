@@ -2,6 +2,7 @@ import { getState, INITIAL_STATE } from '../state'
 import { ExternalState } from '../typings/state'
 
 import { DeepKey, DeepValue } from '../typings/utils'
+import { centerAt, zoom } from '../helpers'
 import { handleDrag } from './drag'
 import { engine } from './engine'
 import { updateExternalParam } from './externalParams'
@@ -108,5 +109,13 @@ export function createGraph<TNode extends object, TLink extends object>(
     updater,
     start,
     unSubscribe,
+    getPointerCoords: _getPointerCoords,
+    centerAt: (
+      x: number,
+      y: number,
+      transform?: number,
+      duration?: number,
+    ) => centerAt(state, x, y, transform, duration),
+    zoom: (scale: number, duration?: number) => zoom(state, scale, duration),
   }
 }

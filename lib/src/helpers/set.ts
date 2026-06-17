@@ -13,23 +13,19 @@ export function set<T extends object, K extends DeepKey<T>>(
 ) {
   if (typeof object !== 'object' || Array.isArray(object) || !object)
     return object
+
   const path = key.split('.')
+  const lastKey = path.pop()!
 
-  path.reduce(
-    (prev) => {
-      if (path.length > 1) {
-        if (prev[key]) {
-          prev = prev[key]
-        } else {
-          prev[key] = {}
-          prev = prev[key]
-        }
+  let current: Record<string, unknown> = object as Record<string, unknown>
+  for (const segment of path) {
+    const next = current[segment]
+    if (typeof next !== 'object' || next === null || Array.isArray(next)) {
+      current[segment] = {}
+    }
+    current = current[segment] as Record<string, unknown>
+  }
 
-        return prev
-      }
-      prev[path[0]] = value
-      return prev
-    },
-    object as Record<string, any>,
-  )
+  current[lastKey] = value
+  return object
 }

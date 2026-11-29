@@ -7,6 +7,7 @@ import {
   ForceCollide,
 } from 'd3-force'
 
+import { assignCurves } from '../helpers/links'
 import { INITIAL_SETTINGS } from '../state'
 import { NodeType } from '../typings'
 import { State } from '../typings/state'
@@ -49,6 +50,7 @@ export function handleSimulation({
   let tickCounter = 0
 
   state.simulationEngine?.stop()
+  assignCurves(state.externalState.links)
 
   state.simulationEngine = forceSimulation(state.externalState.nodes)
     .force(

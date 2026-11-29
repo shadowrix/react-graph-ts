@@ -1,6 +1,8 @@
-import { computeQuadraticControlPoint } from '../helpers'
 import { LinkType, NodeType } from '../typings'
-import { computeCubicControlCoords } from '../helpers'
+import {
+  computeCubicControlCoords,
+  computeQuadraticControlPoint,
+} from '../helpers/links'
 import { State } from '../typings/state'
 import { INITIAL_STATE } from '../state'
 import { hasPosition } from '../helpers/bounds'
@@ -21,8 +23,7 @@ function drawSelfLink(
     nodeX,
     nodeY,
     radius,
-    link._viewSettings?.curveIndex ?? 1,
-    link._viewSettings?.curveGroupSize ?? 1,
+    link._viewSettings?.curveIndex ?? 0,
   )
   if (!link._viewSettings) link._viewSettings = {}
 

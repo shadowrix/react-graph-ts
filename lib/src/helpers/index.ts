@@ -1,11 +1,5 @@
-import {
-  computeQuadraticControlPoint,
-  computeCubicControlCoords,
-} from './links'
 import { LinkType, NodeType } from '../typings'
 import { hasPosition } from './bounds'
-
-export { computeQuadraticControlPoint, computeCubicControlCoords }
 
 const LINK_CELL_SIZE = 150
 
@@ -183,60 +177,4 @@ export function cubicBezierBBox(
   }
 
   return { minX, minY, maxX, maxY }
-}
-
-export function assignCurves(links: LinkType[]): LinkType[] {
-  const groups = new Map<string, LinkType[]>()
-  const selfGroups = new Map<string, LinkType[]>()
-
-  for (const link of links) {
-    const sourceId =
-      typeof link.source === 'string' ? link.source : link.source.id
-    const targetId =
-      typeof link.target === 'string' ? link.target : link.target.id
-
-    if (sourceId === targetId) {
-      const key = JSON.stringify([sourceId])
-      const group = selfGroups.get(key)
-      if (group) {
-        group.push(link)
-        continue
-      }
-      selfGroups.set(key, [link])
-      continue
-    }
-
-    const normalized =
-      sourceId.localeCompare(targetId) <= 0
-        ? [sourceId, targetId]
-        : [targetId, sourceId]
-
-    const key = JSON.stringify(normalized)
-
-    const group = groups.get(key)
-    if (group) group.push(link)
-    else groups.set(key, [link])
-  }
-  for (const group of groups.values()) {
-    const n = group.length
-    const center = n - 1
-
-    for (let i = 0; i < n; i++) {
-      const link = group[i]
-      if (!link._viewSettings) link._viewSettings = {}
-      link._viewSettings.curveIndex = i + 1 - center // -1, 0, +1, ...
-      link._viewSettings.curveGroupSize = n
-    }
-  }
-  for (const group of selfGroups.values()) {
-    for (let i = 0; i < group.length; i++) {
-      const link = group[i]
-      if (!link._viewSettings) link._viewSettings = {}
-      link._viewSettings.isSelf = true
-      link._viewSettings.curveIndex = i + 1
-      link._viewSettings.curveGroupSize = group.length
-    }
-  }
-
-  return links
 }

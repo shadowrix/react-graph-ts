@@ -13,29 +13,11 @@ export function engine(state: State) {
   //TODO: isRequestRendering Remove from state
   let isRequestRendering = false
 
-  function updateLinkGrid() {
-    if (!state?.externalState?.settings?.nodeRadius)
-      console.error(
-        'The nodeRadius field is missing or set to zero in the configuration.',
-      )
-
-    const grid = buildLinkGrid(
-      state!.externalState.links,
-      state?.externalState?.settings?.nodeRadius ?? 8,
-    )
-    state!.linksGrid = grid
-  }
-
   function updateNodesCache() {
     state!.nodesCache = quadtree<NodeType>()
       .x((d) => d.x!)
       .y((d) => d.y!)
       .addAll(state!.externalState.nodes)
-  }
-
-  function updateCache() {
-    updateNodesCache()
-    updateLinkGrid()
   }
 
   function clearCanvas(context: CanvasRenderingContext2D) {
@@ -65,7 +47,7 @@ export function engine(state: State) {
       state.transform.y,
     )
     // console.log(state.externalState.nodes)
-    drawAllLinks(state)
+    const widthsChanged = drawAllLinks(state)
     drawAllNodes(state)
     if (state!.hoveredData.pointer?.x && state!.hoveredData.pointer?.y) {
       drawLinkTooltip(
@@ -77,17 +59,21 @@ export function engine(state: State) {
     if (state.isLassoing) {
       drawLasso(state)
     }
+    return widthsChanged
   }
 
   function animate() {
-    if (state?.isGraphChanged) {
-      state.isGraphChanged = false
-      updateCache()
+    const graphChanged = state.isGraphChanged
+    state.isGraphChanged = false
+    if (graphChanged) updateNodesCache()
+    const widthsChanged = draw()
+    if (graphChanged || widthsChanged || !state.linksGrid) {
+      state.linksGrid = buildLinkGrid(state.externalState.links)
     }
-    draw()
     // console.log(state.externalState.nodes, state.externalState.links, state.canvas, state.context)
     frameId = requestAnimationFrame(animate)
   }
+  state.isGraphChanged = true
   frameId = requestAnimationFrame(animate)
 
   return () => {

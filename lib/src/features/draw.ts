@@ -3,6 +3,7 @@ import { LinkType, NodeType } from '../typings'
 import { computeCubicControlCoords } from '../helpers'
 import { State } from '../typings/state'
 import { INITIAL_STATE } from '../state'
+import { hasPosition } from '../helpers/bounds'
 
 function drawSelfLink(
   context: CanvasRenderingContext2D,
@@ -20,8 +21,8 @@ function drawSelfLink(
     nodeX,
     nodeY,
     radius,
-    link._viewSettings?.curveIndex!,
-    link._viewSettings?.curveGroupSize!,
+    link._viewSettings?.curveIndex ?? 1,
+    link._viewSettings?.curveGroupSize ?? 1,
   )
   if (!link._viewSettings) link._viewSettings = {}
 
@@ -109,7 +110,7 @@ function bezierTangent(
 }
 
 function normalize(vector: { x: number; y: number }) {
-  const l = Math.hypot(vector.x, vector.y)
+  const l = Math.hypot(vector.x, vector.y) || 1
   return { x: vector.x / l, y: vector.y / l }
 }
 
@@ -119,7 +120,7 @@ function updateViewCoords(
   target: NodeType,
   nodeRadius: number,
 ) {
-  if (!source?.x || !target?.x || !source?.y || !target?.y) return
+  if (!hasPosition(source) || !hasPosition(target)) return
 
   const sx = source.x,
     sy = source.y,
@@ -158,10 +159,10 @@ function updateViewCoords(
   link._viewSettings.end = end
 }
 
-//TODO: Add all settings for links and mb custom links
-export function drawLink(state: State, link: LinkType) {
+function drawLink(state: State, link: LinkType, width: number) {
   const source = link.source as unknown as NodeType
   const target = link.target as unknown as NodeType
+  if (!hasPosition(source) || !hasPosition(target) || !state.context) return
 
   const isHovered =
     state.hoveredData.link?.id === link.id ||
@@ -185,18 +186,12 @@ export function drawLink(state: State, link: LinkType) {
   const withArrow =
     link.settings?.withArrow ?? state.externalState?.settings.withLinksArrows
 
-  const width =
-    link.settings?.width ?? state.externalState?.settings.linkWidth ?? 1
-
   const arrowSize =
     (state.externalState.settings.arrowSize ?? 14) *
     (width > 2 ? width * 0.5 : 1)
 
-  if (!source?.x || !target?.x || !source?.y || !target?.y || !state.context)
-    return
-
-  if (source.id === target.id) {
-    if (!link._viewSettings) link._viewSettings = {}
+  link._viewSettings!.isSelf = source.id === target.id
+  if (link._viewSettings!.isSelf) {
     return drawSelfLink(
       state.context,
       link,
@@ -266,6 +261,19 @@ export function drawLink(state: State, link: LinkType) {
   }
 }
 
+function resolveLinkWidth(state: State, link: LinkType) {
+  const custom = state.externalState.handlers.linkWidth?.(link)
+  const perLink = link.settings?.width
+  const fallback = state.externalState.settings.linkWidth
+  if (custom !== undefined && Number.isFinite(custom) && custom > 0)
+    return custom
+  if (perLink !== undefined && Number.isFinite(perLink) && perLink > 0)
+    return perLink
+  if (fallback !== undefined && Number.isFinite(fallback) && fallback > 0)
+    return fallback
+  return INITIAL_STATE.externalState.settings.linkWidth!
+}
+
 export function drawAllLinks(state: State) {
   if (state.hoveredData.link || state.hoveredData.node) {
     const particlesSpeed =
@@ -279,23 +287,28 @@ export function drawAllLinks(state: State) {
   } else {
     state.particleProgress = 0
   }
+  let widthsChanged = false
   for (let index = 0; index < state.externalState.links.length; index++) {
     const link = state.externalState.links[index]
-
-    drawLink(state, link)
+    const width = resolveLinkWidth(state, link)
+    const view = (link._viewSettings ??= {})
+    if (view.width !== width) {
+      view.width = width
+      widthsChanged = true
+    }
+    drawLink(state, link, width)
 
     link.drawIndex = index
   }
+  return widthsChanged
 }
 
 //TODO: Add all settings for node and custom nodes
 export function drawNode(state: State, node: NodeType) {
   function draw() {
-    const x = node.x
-    const y = node.y
     const context = state.context
-
-    if (!context || !x || !y) return
+    if (!context || !hasPosition(node)) return
+    const { x, y } = node
     const radius =
       state.externalState.settings.nodeRadius ??
       INITIAL_STATE.externalState.settings.nodeRadius!

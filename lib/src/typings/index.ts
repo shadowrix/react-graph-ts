@@ -28,6 +28,7 @@ export type LinkViewSettings = {
   curveIndex?: number
   curveGroupSize?: number
   isSelf?: boolean
+  width?: number
 }
 
 export type LinkType<
@@ -80,6 +81,11 @@ export type LinkColorFn<
   TNode extends object = object,
 > = (target: LinkType<TLink, TNode>, isHover: boolean) => string
 
+export type LinkWidthFn<
+  TLink extends object = object,
+  TNode extends object = object,
+> = (link: LinkType<TLink, TNode>) => number | undefined
+
 export type DetectNodeColorFn<TNode extends object = object> = (
   target: NodeType<TNode>,
   isHover: boolean,
@@ -110,6 +116,8 @@ export type UpdaterFn<
 export type GraphRef = {
   getPointerCoords: (x: number, y: number) => [number, number]
   zoom: (scale: number, duration?: number) => void
+  zoomToFit: (duration?: number, padding?: number) => void
+  centerGraph: (duration?: number) => void
   centerAt: (
     x: number,
     y: number,

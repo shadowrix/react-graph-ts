@@ -4,14 +4,37 @@ import {
   forceLink,
   forceManyBody,
   forceSimulation,
+  ForceCollide,
 } from 'd3-force'
 
-import { INITIAL_STATE } from '../state'
+import { INITIAL_SETTINGS } from '../state'
+import { NodeType } from '../typings'
 import { State } from '../typings/state'
+import { updateZoomLimits } from './zoom'
 
 export type HandleSimulationParams = {
   state: State
   setIsGraphChange: (isChanged: boolean) => void
+}
+
+export function updateSimulationLayout(state: State) {
+  const { simulationEngine } = state
+  if (!simulationEngine) return
+
+  const { settings } = state.externalState
+  const {
+    nodeRadius = INITIAL_SETTINGS.nodeRadius,
+    nodeGap = INITIAL_SETTINGS.nodeGap,
+  } = settings
+  const gap =
+    Number.isFinite(nodeGap) && nodeGap >= 0
+      ? nodeGap
+      : INITIAL_SETTINGS.nodeGap
+  simulationEngine
+    .force<ForceCollide<NodeType>>('collision')
+    ?.radius(nodeRadius + gap / 2)
+
+  simulationEngine.alpha(Math.max(0.3, simulationEngine.alpha())).restart()
 }
 
 export function handleSimulation({
@@ -34,15 +57,14 @@ export function handleSimulation({
         .id((d) => (d as { id: string }).id)
         .distance(
           state?.externalState?.settings?.linkDistance ??
-            INITIAL_STATE.externalState.settings.linkDistance!,
+            INITIAL_SETTINGS.linkDistance,
         )
         .strength(
           state?.externalState?.settings?.linkStrength ??
-            INITIAL_STATE.externalState.settings.linkStrength!,
+            INITIAL_SETTINGS.linkStrength,
         ),
     )
     .force('charge', forceManyBody().strength(-200))
-    //TODO: Add width and height from parent
     .force(
       'center',
       forceCenter(
@@ -50,21 +72,12 @@ export function handleSimulation({
         state.externalState.height / 2,
       ),
     )
-    .force(
-      'collision',
-      forceCollide(
-        () =>
-          Number(
-            state?.externalState?.settings?.nodeRadius ??
-              INITIAL_STATE.externalState.settings.nodeRadius,
-          ) + 4,
-      ),
-    )
+    .force('collision', forceCollide())
     .alphaDecay(
-      state?.externalState?.settings?.alphaDecay ??
-        INITIAL_STATE.externalState.settings.alphaDecay!,
+      state?.externalState?.settings?.alphaDecay ?? INITIAL_SETTINGS.alphaDecay,
     )
     .on('tick', () => {
+      if (state.externalState.settings.constrainPan) updateZoomLimits(state)
       tickCounter++
       if (tickCounter % 6 === 0) {
         setIsGraphChange(true)
@@ -79,6 +92,8 @@ export function handleSimulation({
       }
       setIsGraphChange(true)
     })
+
+  updateSimulationLayout(state)
 
   return () => {
     state.simulationEngine?.stop()

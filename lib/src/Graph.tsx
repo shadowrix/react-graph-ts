@@ -8,10 +8,12 @@ import {
   NodeType,
   OnClickFn,
   LinkLabelFn,
+  LinkWidthFn,
   GraphRef,
   OnSelectedNodesFn,
   DrawNodeFn,
   UpdaterFn,
+  VisibleCounts,
 } from './typings'
 import { createGraph } from './features/createGraph'
 import { Colors, Settings } from './typings/state'
@@ -21,12 +23,14 @@ export type GraphProps<TNode extends object, TLink extends object> = {
   // isFixed?: boolean
   settings?: Partial<Settings>
   onClick?: OnClickFn<TNode, TLink>
+  onVisibleCountsChange?: (counts: VisibleCounts) => void
 
   //LINKS
   links: LinkType<TLink, TNode>[]
   colors?: Partial<Colors>
   linkColor?: LinkColorFn<TLink, TNode>
   linkLabel?: LinkLabelFn<TLink, TNode>
+  linkWidth?: LinkWidthFn<TLink, TNode>
   //NODES
   nodes: NodeType<TNode>[]
   nodeLabel?: NodeLabelFn<TNode>
@@ -53,6 +57,9 @@ function GraphComponent<TNode extends object, TLink extends object>(
     () => ({
       getPointerCoords: (x, y) => graphApiRef.current!.getPointerCoords(x, y),
       zoom: (scale, duration) => graphApiRef.current!.zoom(scale, duration),
+      zoomToFit: (duration, padding) =>
+        graphApiRef.current?.zoomToFit(duration, padding),
+      centerGraph: (duration) => graphApiRef.current?.centerGraph(duration),
       centerAt: (x, y, transform, duration) =>
         graphApiRef.current!.centerAt(x, y, transform, duration),
     }),
@@ -94,20 +101,18 @@ function GraphComponent<TNode extends object, TLink extends object>(
 
   /** SIZES */
   React.useEffect(() => {
-    if (graphRef.current?.parentElement) {
+    const parent = graphRef.current?.parentElement
+    if (parent) {
       const resizeObserver = new ResizeObserver(() => {
-        const width = graphRef.current!.parentElement!.clientWidth
-        const height = graphRef.current!.parentElement!.clientHeight
-
-        // state.current.width = width
-        // state.current.height = height
-        setSizes({
-          width,
-          height,
-        })
+        const { clientWidth: width, clientHeight: height } = parent
+        setSizes((current) =>
+          current.width === width && current.height === height
+            ? current
+            : { width, height },
+        )
       })
 
-      resizeObserver.observe(document.body)
+      resizeObserver.observe(parent)
 
       return () => {
         resizeObserver.disconnect()
@@ -148,6 +153,14 @@ function GraphComponent<TNode extends object, TLink extends object>(
   React.useEffect(() => {
     updater?.('handlers.linkLabel', props.linkLabel)
   }, [updater, props.linkLabel])
+
+  React.useEffect(() => {
+    updater?.('handlers.linkWidth', props.linkWidth)
+  }, [updater, props.linkWidth])
+
+  React.useEffect(() => {
+    updater?.('handlers.onVisibleCountsChange', props.onVisibleCountsChange)
+  }, [updater, props.onVisibleCountsChange])
 
   // console.log('state updater', updater)
   return (

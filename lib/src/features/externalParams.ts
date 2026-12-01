@@ -1,14 +1,17 @@
-import { INITIAL_STATE } from '../state'
+import { INITIAL_SETTINGS, INITIAL_STATE } from '../state'
 
 import {
   DetectNodeColorFn,
   LinkColorFn,
   LinkLabelFn,
+  LinkWidthFn,
   NodeLabelFn,
 } from '../typings'
 import { DeepKey, DeepValue } from '../typings/utils'
 import { Colors, ExternalState, State } from '../typings/state'
 import { set } from '../helpers/set'
+import { updateSimulationLayout } from './simulation'
+import { updateZoomLimits } from './zoom'
 
 const ALPHA_DECAY = 0.05
 const FIXED_ALPHA_DECAY = 0.6
@@ -20,14 +23,36 @@ export function updateExternalParam<K extends DeepKey<ExternalState>>(
   startHandlers: () => void,
 ) {
   switch (key) {
-    case 'settings':
+    case 'settings': {
       if (typeof value !== 'object' || Array.isArray(value))
         return console.error("settings doesn't match the object type.")
-      state.externalState.settings = {
-        ...state.externalState.settings,
-        ...(value ?? {}),
+      const previous = state.externalState.settings
+      const next = {
+        ...previous,
+        minZoom: INITIAL_SETTINGS.minZoom,
+        maxZoom: INITIAL_SETTINGS.maxZoom,
+        constrainPan: INITIAL_SETTINGS.constrainPan,
+        nodeGap: INITIAL_SETTINGS.nodeGap,
+        ...(value as ExternalState['settings']),
+      }
+      state.externalState.settings = next
+      const layoutChanged =
+        previous.nodeRadius !== next.nodeRadius ||
+        previous.nodeGap !== next.nodeGap
+      if (layoutChanged) {
+        updateSimulationLayout(state)
+        state.isGraphChanged = true
+      }
+      if (
+        layoutChanged ||
+        previous.minZoom !== next.minZoom ||
+        previous.maxZoom !== next.maxZoom ||
+        previous.constrainPan !== next.constrainPan
+      ) {
+        updateZoomLimits(state)
       }
       return
+    }
     case 'settings.isFixed':
       if (typeof value !== 'boolean')
         return console.error("settings.isFixed doesn't match the boolean type.")
@@ -134,6 +159,13 @@ export function updateExternalParam<K extends DeepKey<ExternalState>>(
         const [link] = params
         return link?.id
       }
+      return
+    case 'handlers.linkWidth':
+      if (typeof value !== 'function' && typeof value !== 'undefined')
+        return console.error(
+          "linkWidth doesn't match the function or undefined type.",
+        )
+      state.externalState.handlers.linkWidth = value as LinkWidthFn | undefined
       return
     case 'handlers.onSelectedNode':
     case 'handlers.onClick':

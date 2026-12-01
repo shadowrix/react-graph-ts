@@ -1,4 +1,48 @@
-import { NodeType } from '../typings'
+import type { LinkType, NodeType } from '../typings'
+
+function endpointId(endpoint: LinkType['source']) {
+  return typeof endpoint === 'string' ? endpoint : endpoint.id
+}
+
+export function collectNeighborIds(
+  links: LinkType[],
+  nodeId: string | undefined,
+  neighbors: Set<string>,
+) {
+  neighbors.clear()
+  if (nodeId === undefined) return
+
+  for (const link of links) {
+    const source = endpointId(link.source)
+    const target = endpointId(link.target)
+    if (source === target) continue
+    if (source === nodeId) neighbors.add(target)
+    if (target === nodeId) neighbors.add(source)
+  }
+}
+
+export function assignCurves(links: LinkType[]) {
+  const counts = new Map<string, number>()
+
+  for (const link of links) {
+    const source = endpointId(link.source)
+    const target = endpointId(link.target)
+    const reversed = source > target
+    const key = JSON.stringify(reversed ? [target, source] : [source, target])
+    const index = counts.get(key) ?? 0
+    counts.set(key, index + 1)
+
+    const view = (link._viewSettings ??= {})
+    if (index === 0 || source === target) {
+      view.curveIndex = index
+      continue
+    }
+
+    const curve = index % 2 === 0 ? -index / 2 : (index + 1) / 2
+    // Reversing a link also reverses its perpendicular direction.
+    view.curveIndex = reversed ? -curve : curve
+  }
+}
 
 /** For quadratic bezier curve */
 export function computeQuadraticControlPoint(
@@ -6,8 +50,6 @@ export function computeQuadraticControlPoint(
   target: NodeType,
   curveIndex: number,
 ) {
-  const baseOffsetFraction = 0.12 // fraction of link length, try 0.06..0.12
-  const treatAsFraction = true
   const sx = source.x!,
     sy = source.y!,
     tx = target.x!,
@@ -16,20 +58,12 @@ export function computeQuadraticControlPoint(
   const my = (sy + ty) * 0.5
   const dx = tx - sx,
     dy = ty - sy
-  const len = Math.hypot(dx, dy) || 1
-  const invLen = 1 / len
-  const nx = -dy * invLen
-  const ny = dx * invLen
-
-  const sign = curveIndex % 2 === 0 ? 1 : -1
-  const multiplier = curveIndex * Math.sign(sign)
-  const numericOffset = treatAsFraction
-    ? baseOffsetFraction * len * multiplier
-    : baseOffsetFraction * multiplier
+  const length = Math.hypot(dx, dy)
+  const offset = (curveIndex * 24) / (length || 1)
 
   return {
-    x: mx + nx * numericOffset * sign,
-    y: my + ny * numericOffset * sign,
+    x: mx - dy * offset,
+    y: my + dx * offset,
   }
 }
 
@@ -45,11 +79,10 @@ export function computeCubicControlCoords(
   nodeY: number,
   radius: number,
   index: number,
-  total: number,
 ) {
   const spread = Math.PI / 1.5
   const baseAngle = -Math.PI / 3 // top
-  const offset = index * 0.2
+  const offset = 0.2
 
   const a1 = baseAngle - spread / 2 - offset
   const a2 = baseAngle - spread / 2 + offset
@@ -57,10 +90,7 @@ export function computeCubicControlCoords(
   const start = pointOnCircle(nodeX, nodeY, radius, a1)
   const end = pointOnCircle(nodeX, nodeY, radius, a2)
 
-  const outer = radius * 10
-  const inner = radius * 20
-  const t = total > 1 ? index / (total - 1) : 0
-  const loopRadius = outer + (inner - outer) * t
+  const loopRadius = radius * (10 + 3 * index)
 
   const control = pointOnCircle(nodeX, nodeY, loopRadius, a1)
   const control2 = pointOnCircle(nodeX, nodeY, loopRadius, a2)

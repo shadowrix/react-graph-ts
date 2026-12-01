@@ -6,23 +6,28 @@ import {
   LinkColorFn,
   LinkLabelFn,
   LinkType,
+  LinkWidthFn,
   NodeLabelFn,
   NodeType,
   OnClickFn,
   OnSelectedNodesFn,
+  VisibleCounts,
 } from '.'
 
 import { Simulation } from 'd3-force'
 import { Quadtree } from 'd3-quadtree'
 import { INITIAL_SETTINGS } from '../state'
+import type { buildLinkGrid } from '../helpers'
 
 export type ExternalHandlers<TNode extends object, TLink extends object> = {
   onClick?: OnClickFn<TNode, TLink>
+  onVisibleCountsChange?: (counts: VisibleCounts) => void
 
   nodeLabel?: NodeLabelFn<TNode>
   nodeColor?: DetectNodeColorFn<TNode>
   onSelectedNode?: OnSelectedNodesFn<TNode>
   linkColor?: LinkColorFn<TLink, TNode>
+  linkWidth?: LinkWidthFn<TLink, TNode>
   linkLabel?: LinkLabelFn<TLink, TNode>
   drawNode?: DrawNodeFn<TNode>
 }
@@ -78,7 +83,7 @@ export type State = {
   isLassoing: boolean
   //-----------------CACHE-------------------
   nodesCache: Quadtree<NodeType> | null
-  linksGrid: Map<string, LinkType[]>
+  linksGrid: ReturnType<typeof buildLinkGrid> | null
   //-----------------STATES-------------------
   // drag and zoom, mb rename like isProcess
   isDragging: boolean

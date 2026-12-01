@@ -2,6 +2,7 @@ import { drag } from 'd3-drag'
 import { select } from 'd3-selection'
 
 import { State } from '../typings/state'
+import { interruptCamera, updateZoomLimits } from './zoom'
 
 export type HandleDragParameters = {
   state: State
@@ -37,6 +38,7 @@ export function handleDrag({
       return findNode(x, y)
     })
     .on('start', (event) => {
+      interruptCamera(canvas)
       if (!event.active)
         state.simulationEngine
           ?.alphaTarget(state!.externalState!.settings.alphaDecay! ?? 0.05)
@@ -49,10 +51,12 @@ export function handleDrag({
       const displacementX = event.dx / state!.transform.k
       const displacementY = event.dy / state!.transform.k
 
-      event.subject.x = event.subject.fx + displacementX
-      event.subject.y = event.subject.fy + displacementY
-      event.subject.fx = event.subject.fx + displacementX
-      event.subject.fy = event.subject.fy + displacementY
+      const node = event.subject
+      node.x = node.fx = node.fx + displacementX
+      node.y = node.fy = node.fy + displacementY
+
+      if (state.externalState.settings.constrainPan) updateZoomLimits(state)
+      setIsGraphChange(true)
     })
     .on('end', (event) => {
       if (!event.active) state!.simulationEngine?.alphaTarget(0)

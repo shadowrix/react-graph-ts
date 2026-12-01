@@ -9,7 +9,12 @@ export const INITIAL_SETTINGS = {
   arrowSize: 14,
 
   nodeRadius: 8,
+  nodeGap: 8,
   hoveredBorder: 4,
+
+  minZoom: 0.03,
+  maxZoom: 8,
+  constrainPan: false,
 
   alphaDecay: 0.05,
 
@@ -51,6 +56,7 @@ export const HANDLERS = {
   nodeColor: undefined,
   onSelectedNode: undefined,
   linkColor: undefined,
+  linkWidth: undefined,
   linkLabel: undefined,
   drawNode: undefined,
 }
@@ -62,7 +68,7 @@ export const INITIAL_STATE = {
   context: null,
 
   nodesCache: null,
-  linksGrid: new Map(),
+  linksGrid: null,
   isRequestRendering: false,
   simulationEngine: null,
   transform: zoomIdentity,
@@ -103,16 +109,16 @@ export function getState<TNode extends object, TLink extends object>(
       ...INITIAL_STATE.externalState,
       ...(initialState ?? {}),
       settings: {
-        ...(initialState?.settings ?? {}),
         ...INITIAL_STATE.externalState.settings,
+        ...initialState?.settings,
       },
       colors: {
-        ...(initialState?.colors ?? {}),
         ...INITIAL_STATE.externalState.colors,
+        ...(initialState?.colors ?? {}),
       },
       handlers: {
-        ...(initialState?.handlers ?? {}),
         ...INITIAL_STATE.externalState.handlers,
+        ...(initialState?.handlers ?? {}),
       },
     },
   }

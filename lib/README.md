@@ -170,6 +170,7 @@ import { Graph } from 'react-graph-ts'
 | `colors`         | `Partial<Colors>`   | internal defaults  | UI color palette                                 |
 | `onClick`        | `OnClickFn`         | `undefined`        | Click handler                                    |
 | `linkColor`      | `LinkColorFn`       | `undefined`        | Dynamic link color                               |
+| `linkWidth`      | `LinkWidthFn`       | `undefined`        | Dynamic link stroke width                        |
 | `linkLabel`      | `LinkLabelFn`       | `undefined`        | Link label renderer                              |
 | `getLabel`       | `GetLabelFn`        | `undefined`        | Node label renderer                              |
 | `nodeColor`      | `DetectNodeColorFn` | `undefined`        | Dynamic node color                               |
@@ -266,6 +267,10 @@ type Settings = {
   linkDistance: number
   linkStrength: number
   nodeRadius: number
+  nodeGap: number
+  minZoom: number
+  maxZoom: number
+  constrainPan: boolean
   hoveredBorder: number
   width: number
   height: number
@@ -280,6 +285,10 @@ type Settings = {
   withLinksArrows: boolean
 }
 ```
+
+- `nodeGap` targets an edge-to-edge gap in graph units during simulation. It defaults to `8`. Pinned nodes can overlap.
+- `minZoom` and `maxZoom` default to `0.03` and `8`. Provide finite positive values with `minZoom <= maxZoom`.
+- `constrainPan` defaults to `false`. At the pan limits, each outermost node can reach the opposite viewport edge with an inset equal to its radius. Empty space between nodes remains navigable.
 
 ### Minimal Example
 
@@ -330,6 +339,14 @@ type DetectNodeColorFn<T = {}> = (node: NodeType<T>, isHover: boolean) => string
 type LinkColorFn<T = {}> = (link: LinkType<T>, isHover: boolean) => string
 ```
 
+### `linkWidth`
+
+Return a positive width in graph units. `undefined` falls back to the per-link `settings.width`, then the graph-wide `settings.linkWidth`.
+
+```tsx
+<Graph id="counts" nodes={nodes} links={links} linkWidth={(link) => link.count} />
+```
+
 ### `getLabel`
 
 ```ts
@@ -358,7 +375,9 @@ Graph exposes a small ref-based API:
 type GraphRef = {
   getPointerCoords(x: number, y: number): [number, number]
   zoom(scale: number, duration?: number): void
-  centerAt(x: number, y: number, duration?: number): void
+  zoomToFit(duration?: number, padding?: number): void
+  centerGraph(duration?: number): void
+  centerAt(x: number, y: number, scale?: number, duration?: number): void
 }
 ```
 
@@ -367,8 +386,12 @@ Example:
 ```tsx
 const ref = useRef<GraphRef>(null)
 
-ref.current?.zoom(2, 300)
+ref.current?.zoomToFit(300, 24)
 ```
+
+`zoomToFit` defaults to a `450` ms animation and `24` CSS pixels of padding. It respects the zoom limits and leaves the camera alone when the graph is empty. If the minimum zoom would produce an empty view between distant nodes, it focuses on a nearby node.
+
+`centerGraph()` moves to the midpoint of the current node bounds at 1× zoom, subject to the configured zoom limits. It animates for `450` ms by default. Pass `0` to move immediately. An empty graph leaves the camera in place.
 
 ---
 

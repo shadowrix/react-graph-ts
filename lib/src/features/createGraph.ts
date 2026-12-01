@@ -2,14 +2,13 @@ import { getState, INITIAL_STATE } from '../state'
 import { ExternalState } from '../typings/state'
 
 import { DeepKey, DeepValue } from '../typings/utils'
-import { centerAt, zoom } from '../helpers'
 import { handleDrag } from './drag'
 import { engine } from './engine'
 import { updateExternalParam } from './externalParams'
 import { handleHandlers } from './handlers'
 import { handleLasso } from './lasso'
 import { handleSimulation } from './simulation'
-import { handleZoom } from './zoom'
+import { centerAt, centerGraph, handleZoom, zoom, zoomToFit } from './zoom'
 
 export type CreateGraphParams<TNode extends object, TLink extends object> = {
   id: string
@@ -110,12 +109,11 @@ export function createGraph<TNode extends object, TLink extends object>(
     start,
     unSubscribe,
     getPointerCoords: _getPointerCoords,
-    centerAt: (
-      x: number,
-      y: number,
-      transform?: number,
-      duration?: number,
-    ) => centerAt(state, x, y, transform, duration),
+    centerAt: (x: number, y: number, transform?: number, duration?: number) =>
+      centerAt(state, x, y, transform, duration),
     zoom: (scale: number, duration?: number) => zoom(state, scale, duration),
+    zoomToFit: (duration?: number, padding?: number) =>
+      zoomToFit(state, duration, padding),
+    centerGraph: (duration?: number) => centerGraph(state, duration),
   }
 }

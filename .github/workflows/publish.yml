@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   publish:
@@ -14,18 +15,17 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
 
       - name: Enable pnpm
-        run: |
-          corepack enable
-          corepack prepare pnpm@9 --activate
+        uses: pnpm/action-setup@v4
 
       - name: Verify tag matches package version
         run: |
@@ -33,7 +33,7 @@ jobs:
           TAG_VERSION=${GITHUB_REF_NAME#v}
 
           if [ "$PKG_VERSION" != "$TAG_VERSION" ]; then
-            echo "❌ package.json version ($PKG_VERSION) does not match tag ($TAG_VERSION)"
+            echo "Package version does not match tag"
             exit 1
           fi
 
@@ -44,8 +44,5 @@ jobs:
         run: pnpm build:lib
 
       - name: Publish to npm
-        run: |
-          cd lib
-          pnpm publish --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        working-directory: lib
+        run: pnpm publish --access public --no-git-checks

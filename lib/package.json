@@ -40,7 +40,6 @@
   ],
   "exports": {
     ".": {
-      "development": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/react-graph-ts.es.js",
       "require": "./dist/react-graph-ts.umd.js"

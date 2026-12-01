@@ -1,13 +1,32 @@
 import type { LinkType, NodeType } from '../typings'
 
+function endpointId(endpoint: LinkType['source']) {
+  return typeof endpoint === 'string' ? endpoint : endpoint.id
+}
+
+export function collectNeighborIds(
+  links: LinkType[],
+  nodeId: string | undefined,
+  neighbors: Set<string>,
+) {
+  neighbors.clear()
+  if (nodeId === undefined) return
+
+  for (const link of links) {
+    const source = endpointId(link.source)
+    const target = endpointId(link.target)
+    if (source === target) continue
+    if (source === nodeId) neighbors.add(target)
+    if (target === nodeId) neighbors.add(source)
+  }
+}
+
 export function assignCurves(links: LinkType[]) {
   const counts = new Map<string, number>()
 
   for (const link of links) {
-    const source =
-      typeof link.source === 'string' ? link.source : link.source.id
-    const target =
-      typeof link.target === 'string' ? link.target : link.target.id
+    const source = endpointId(link.source)
+    const target = endpointId(link.target)
     const reversed = source > target
     const key = JSON.stringify(reversed ? [target, source] : [source, target])
     const index = counts.get(key) ?? 0

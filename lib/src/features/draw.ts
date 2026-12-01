@@ -305,7 +305,11 @@ export function drawAllLinks(state: State) {
 }
 
 //TODO: Add all settings for node and custom nodes
-export function drawNode(state: State, node: NodeType) {
+function drawNode(
+  state: State,
+  node: NodeType,
+  neighborIds?: ReadonlySet<string>,
+) {
   function draw() {
     const context = state.context
     if (!context || !hasPosition(node)) return
@@ -325,9 +329,9 @@ export function drawNode(state: State, node: NodeType) {
       : (state.externalState.colors.node ??
         INITIAL_STATE.externalState.colors.node!)
     context.arc(x, y, radius, 0, Math.PI * 2)
-    if (isHovered) {
+    if (isHovered || neighborIds?.has(node.id)) {
       context.strokeStyle =
-        state.externalState!.colors.nodeHover ??
+        state.externalState.colors.nodeHover ??
         INITIAL_STATE.externalState.colors.nodeHover!
       context.lineWidth =
         state.externalState!.settings.hoveredBorder ??
@@ -357,11 +361,11 @@ export function drawNode(state: State, node: NodeType) {
   draw()
 }
 
-export function drawAllNodes(state: State) {
+export function drawAllNodes(state: State, neighborIds?: ReadonlySet<string>) {
   if (!state.context) return
   // console.log('nodes', state.externalState.nodes)
   for (const node of state.externalState.nodes) {
-    drawNode(state, node)
+    drawNode(state, node, neighborIds)
   }
 }
 

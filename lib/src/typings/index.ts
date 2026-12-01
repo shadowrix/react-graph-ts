@@ -113,6 +113,8 @@ export type UpdaterFn<
   value: DeepValue<ExternalState<TNode, TLink>, K>,
 ) => void
 
+export type VisibleCounts = { nodes: number; links: number }
+
 export type GraphRef = {
   getPointerCoords: (x: number, y: number) => [number, number]
   zoom: (scale: number, duration?: number) => void

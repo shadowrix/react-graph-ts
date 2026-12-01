@@ -11,6 +11,7 @@ import {
   NodeType,
   OnClickFn,
   OnSelectedNodesFn,
+  VisibleCounts,
 } from '.'
 
 import { Simulation } from 'd3-force'
@@ -20,6 +21,7 @@ import type { buildLinkGrid } from '../helpers'
 
 export type ExternalHandlers<TNode extends object, TLink extends object> = {
   onClick?: OnClickFn<TNode, TLink>
+  onVisibleCountsChange?: (counts: VisibleCounts) => void
 
   nodeLabel?: NodeLabelFn<TNode>
   nodeColor?: DetectNodeColorFn<TNode>

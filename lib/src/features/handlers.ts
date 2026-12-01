@@ -47,9 +47,19 @@ export function handleHandlers({
       state!.hoveredData.pointer = { x, y }
     }
 
-    state.canvas?.addEventListener('pointermove', handleMove)
+    function clearHover() {
+      state.hoveredData.node = null
+      state.hoveredData.link = null
+      state.hoveredData.pointer = null
+    }
 
-    return () => state.canvas?.removeEventListener?.('pointermove', handleMove)
+    state.canvas?.addEventListener('pointermove', handleMove)
+    state.canvas?.addEventListener('pointerleave', clearHover)
+
+    return () => {
+      state.canvas?.removeEventListener('pointermove', handleMove)
+      state.canvas?.removeEventListener('pointerleave', clearHover)
+    }
   }
 
   /** HANDLE CLICKS */

@@ -63,6 +63,10 @@ function createRandomGraph(
 
 export function Main() {
   const graphRef = React.useRef<GraphRef>(null)
+  const [visibleCounts, setVisibleCounts] = React.useState({
+    nodes: 0,
+    links: 0,
+  })
   const [nodeCount, setNodeCount] = React.useState(1000)
   const [currentNode, setCurrentNode] = React.useState<string>()
   const [linkCount, setLinkCount] = React.useState(3000)
@@ -385,7 +389,7 @@ export function Main() {
 
       {/* --- GRAPH PANEL --- */}
       <Block>
-        <div className="w-full h-full rounded-lg overflow-hidden">
+        <div className="min-h-0 w-full flex-1 rounded-lg overflow-hidden">
           <Graph
             id="test-graph"
             ref={graphRef}
@@ -395,9 +399,17 @@ export function Main() {
             // isFixed={isFixed}
             colors={colors}
             onClick={handleClick}
+            onVisibleCountsChange={setVisibleCounts}
             settings={settings}
             // onSelectedNode={handleSelectedNode}
           />
+        </div>
+        <div
+          role="status"
+          className="shrink-0 pt-2 text-xs text-white tabular-nums"
+        >
+          Visible nodes {visibleCounts.nodes.toLocaleString()} · Visible links{' '}
+          {visibleCounts.links.toLocaleString()}
         </div>
       </Block>
     </div>

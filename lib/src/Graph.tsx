@@ -13,6 +13,7 @@ import {
   OnSelectedNodesFn,
   DrawNodeFn,
   UpdaterFn,
+  VisibleCounts,
 } from './typings'
 import { createGraph } from './features/createGraph'
 import { Colors, Settings } from './typings/state'
@@ -22,6 +23,7 @@ export type GraphProps<TNode extends object, TLink extends object> = {
   // isFixed?: boolean
   settings?: Partial<Settings>
   onClick?: OnClickFn<TNode, TLink>
+  onVisibleCountsChange?: (counts: VisibleCounts) => void
 
   //LINKS
   links: LinkType<TLink, TNode>[]
@@ -155,6 +157,10 @@ function GraphComponent<TNode extends object, TLink extends object>(
   React.useEffect(() => {
     updater?.('handlers.linkWidth', props.linkWidth)
   }, [updater, props.linkWidth])
+
+  React.useEffect(() => {
+    updater?.('handlers.onVisibleCountsChange', props.onVisibleCountsChange)
+  }, [updater, props.onVisibleCountsChange])
 
   // console.log('state updater', updater)
   return (
